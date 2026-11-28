@@ -5,7 +5,9 @@
   "description": "MarginMind – Your Voice-Powered Business Profit Detective",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "postinstall": "node scripts/prisma-prepare.mjs",
+    "build": "node scripts/prisma-prepare.mjs && next build",
+    "vercel-build": "node scripts/prisma-prepare.mjs --push && next build",
     "start": "next start",
     "lint": "next lint",
     "db:generate": "prisma generate",
