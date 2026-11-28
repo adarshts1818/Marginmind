@@ -1,0 +1,153 @@
+// Production PostgreSQL / Supabase / Neon schema mirror.
+// To deploy on PostgreSQL:
+// 1. Copy this file over prisma/schema.prisma (or pass --schema=prisma/schema.postgresql.prisma)
+// 2. Set DATABASE_URL to your PostgreSQL connection string
+// 3. Run: npx prisma migrate deploy && npx prisma generate
+// Optional Row-Level Security policies are included in prisma/rls-postgres.sql.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String              @id @default(cuid())
+  name                String
+  email               String              @unique
+  mobile              String?
+  passwordHash        String
+  emailVerified       Boolean             @default(false)
+  verificationToken   String?
+  resetToken          String?
+  resetTokenExpires   DateTime?
+  tokenVersion        Int                 @default(1)
+  hasCompletedWelcome Boolean             @default(false)
+  activeBusinessId    String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  businesses          Business[]
+  voiceConversations  VoiceConversation[]
+}
+
+model Business {
+  id                   String              @id @default(cuid())
+  ownerId              String
+  owner                User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  storeName            String
+  ownerName            String
+  category             String
+  description          String?
+  location             String
+  currency             String              @default("INR")
+  preferredLanguage    String              @default("en-IN")
+  financialYearStart   String              @default("April")
+  openingDate          DateTime?
+  briefingTime         String              @default("20:00")
+  notificationsEnabled Boolean             @default(true)
+  voiceAutoSpeak       Boolean             @default(true)
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  transactions         Transaction[]
+  voiceConversations   VoiceConversation[]
+  financialAlerts      FinancialAlert[]
+  financialScenarios   FinancialScenario[]
+  briefings            Briefing[]
+
+  @@index([ownerId])
+}
+
+model Transaction {
+  id                 String   @id @default(cuid())
+  businessId         String
+  business           Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  amount             Float
+  transactionType    String
+  category           String
+  description        String
+  transactionDate    DateTime
+  paymentMethod      String   @default("CASH")
+  source             String   @default("MANUAL")
+  confirmationStatus String   @default("CONFIRMED")
+  voiceTranscript    String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([businessId, transactionDate])
+  @@index([businessId, transactionType])
+  @@index([businessId, confirmationStatus])
+  @@index([businessId, category])
+}
+
+model VoiceConversation {
+  id                String   @id @default(cuid())
+  businessId        String
+  business          Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  language          String
+  userMessage       String
+  assistantResponse String
+  intent            String
+  extractedPayload  String?
+  providerUsed      String   @default("local")
+  createdAt         DateTime @default(now())
+
+  @@index([businessId, createdAt])
+  @@index([userId])
+}
+
+model FinancialAlert {
+  id                String   @id @default(cuid())
+  businessId        String
+  business          Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  alertType         String
+  title             String
+  description       String
+  metricName        String
+  previousValue     Float
+  currentValue      Float
+  percentageChange  Float
+  comparisonPeriod  String
+  whyItMatters      String
+  suggestedNextStep String
+  aiExplanation     String?
+  severity          String   @default("MEDIUM")
+  status            String   @default("ACTIVE")
+  fingerprint       String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([businessId, fingerprint])
+  @@index([businessId, status])
+}
+
+model FinancialScenario {
+  id                String   @id @default(cuid())
+  businessId        String
+  business          Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  scenarioName      String
+  inputParameters   String
+  assumptions       String
+  calculatedResults String
+  createdAt         DateTime @default(now())
+
+  @@index([businessId, createdAt])
+}
+
+model Briefing {
+  id          String   @id @default(cuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  period      String
+  periodLabel String
+  summary     String
+  metricsJson String
+  language    String   @default("en-IN")
+  createdAt   DateTime @default(now())
+
+  @@index([businessId, period, createdAt])
+}
