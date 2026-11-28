@@ -9,13 +9,16 @@
 next-env.d.ts
 tsconfig.tsbuildinfo
 
-# production
+# production & build artifacts
 /build
+/dist
+/coverage
 
 # misc
 .DS_Store
 *.pem
 *.key
+*.secret
 
 # debug
 npm-debug.log*
@@ -24,15 +27,14 @@ yarn-debug.log*
 # env
 .env
 .env.*
+.env*.local
 !.env.example
-
-# build & test artifacts
-/dist
-/coverage
 
 # prisma & local databases
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
 /prisma/dev.db
